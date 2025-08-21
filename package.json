@@ -1,0 +1,49 @@
+{
+  "name": "graphrag-vs-rag-demo",
+  "version": "1.0.0",
+  "description": "A demonstration comparing GraphRAG capabilities with traditional RAG using Azure OpenAI, Azure Cosmos DB Gremlin, and Azure AI Search",
+  "main": "src/index.js",
+  "type": "module",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "index": "node src/indexer/pdf-indexer.js",
+
+    "build-graph": "node src/graph/graph-builder.js"
+  },
+  "keywords": [
+    "graphrag",
+    "rag",
+    "azure",
+    "openai",
+    "cosmos",
+    "gremlin",
+    "ai",
+    "knowledge-graph"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@azure/cosmos": "^4.0.0",
+    "@azure/openai": "^1.0.0-beta.12",
+    "@azure/search-documents": "^12.0.0",
+    "axios": "^1.6.2",
+    "chalk": "^5.3.0",
+    "commander": "^11.1.0",
+    "compromise": "^14.10.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.3.1",
+    "express": "^4.18.2",
+    "gremlin": "^3.4.13",
+    "natural": "^6.8.0",
+    "ora": "^7.0.1",
+    "pdf-parse": "^1.1.1",
+    "pdf2pic": "^3.1.1",
+    "uuid": "^9.0.1",
+    "winston": "^3.11.0",
+    "ws": "^8.18.3"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.2"
+  }
+}

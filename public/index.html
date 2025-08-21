@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GraphRAG vs Traditional RAG Demo</title>
+    <!-- Version: v2.0-fixed -->
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2D3748, #4A5568);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            padding: 30px;
+        }
+
+        .query-section {
+            margin-bottom: 30px;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #2D3748;
+        }
+
+        textarea, select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #E2E8F0;
+            border-radius: 8px;
+            font-size: 16px;
+            font-family: inherit;
+            transition: border-color 0.3s;
+        }
+
+        textarea:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            min-width: 140px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-secondary {
+            background: #F7FAFC;
+            color: #2D3748;
+            border: 2px solid #E2E8F0;
+        }
+
+        .btn-secondary:hover {
+            background: #EDF2F7;
+            border-color: #CBD5E0;
+        }
+
+        .btn-success {
+            background: #48BB78;
+            color: white;
+        }
+
+        .btn-warning {
+            background: #ED8936;
+            color: white;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            color: #667eea;
+        }
+
+        .loading.visible {
+            display: block;
+        }
+
+        .results {
+            margin-top: 30px;
+        }
+
+        .result-section {
+            background: #F7FAFC;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 20px;
+            border-left: 4px solid #667eea;
+        }
+
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .result-title {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #2D3748;
+        }
+
+        .result-time {
+            background: #667eea;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+        }
+
+        .result-content {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            line-height: 1.6;
+            color: #2D3748;
+        }
+        
+        .result-content p {
+            margin: 0 0 12px 0;
+        }
+        
+        .result-content p:last-child {
+            margin-bottom: 0;
+        }
+        
+        .result-content h3 {
+            color: #1976D2;
+            margin: 20px 0 10px 0;
+            font-size: 1.1em;
+            font-weight: 600;
+        }
+        
+        .result-content h3:first-child {
+            margin-top: 0;
+        }
+        
+        .result-content strong {
+            color: #2E7D32;
+            font-weight: 600;
+        }
+        
+        .result-content ul {
+            margin: 12px 0;
+            padding-left: 20px;
+        }
+        
+        .result-content li {
+            margin: 6px 0;
+            list-style-type: disc;
+        }
+        
+        .result-content hr {
+            border: none;
+            border-top: 1px solid #e0e0e0;
+            margin: 20px 0;
+        }
+
+        .metadata {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .metadata-item {
+            background: white;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid #E2E8F0;
+        }
+
+        .metadata-label {
+            font-size: 0.9rem;
+            color: #718096;
+            margin-bottom: 4px;
+        }
+
+        .metadata-value {
+            font-weight: 600;
+            color: #2D3748;
+        }
+
+        .comparison {
+            background: linear-gradient(135deg, #FFF5D6, #FED7AA);
+            border-left-color: #F6AD55;
+        }
+
+        .error {
+            background: #FED7D7;
+            border-left-color: #F56565;
+            color: #C53030;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+
+        .status-success { background: #48BB78; }
+        .status-error { background: #F56565; }
+        .status-warning { background: #ED8936; }
+
+        @media (max-width: 768px) {
+            .button-group {
+                flex-direction: column;
+            }
+            
+            .result-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+            }
+            
+            .metadata {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>GraphRAG vs Traditional RAG</h1>
+            <p>Compare knowledge graph-based retrieval with traditional multimodal RAG</p>
+        </div>
+        
+        <div class="main-content">
+            <div class="query-section">
+                <div class="input-group">
+                    <label for="query">Enter your question:</label>
+                    <textarea id="query" placeholder="Ask a question about the indexed documents...">What is the main topic discussed in the documents?</textarea>
+                </div>
+                
+                <div class="input-group">
+                    <label for="searchType">Traditional RAG Search Type:</label>
+                    <select id="searchType">
+                        <option value="multimodal">Multimodal (Text + Images)</option>
+                        <option value="hybrid">Hybrid (Text + Vector)</option>
+                        <option value="vector">Vector Search</option>
+                        <option value="text">Text Search</option>
+                    </select>
+                </div>
+                
+                <div class="button-group">
+                    <button class="btn-primary" onclick="compareQuery()">Compare Both</button>
+                    <button class="btn-secondary" onclick="queryGraphRAG()">GraphRAG Only</button>
+                    <button class="btn-secondary" onclick="queryTraditionalRAG()">Traditional Only</button>
+                    <button class="btn-success" onclick="buildGraph()">Build Graph</button>
+                    <button class="btn-warning" onclick="indexPDFs()">Index PDFs</button>
+                </div>
+            </div>
+            
+            <div class="loading" id="loading">
+                <p>🔄 Processing your request...</p>
+            </div>
+            
+            <div class="results" id="results"></div>
+        </div>
+    </div>
+
+    <script>
+        let isProcessing = false;
+
+        function setLoading(loading) {
+            isProcessing = loading;
+            document.getElementById('loading').classList.toggle('visible', loading);
+            document.querySelectorAll('button').forEach(btn => btn.disabled = loading);
+        }
+
+        function displayError(message) {
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = `
+                <div class="result-section error">
+                    <div class="result-header">
+                        <div class="result-title">
+                            <span class="status-indicator status-error"></span>
+                            Error
+                        </div>
+                    </div>
+                    <div class="result-content">${message}</div>
+                </div>
+            `;
+        }
+
+        // Simple markdown to HTML converter for better formatting
+        function formatMarkdownToHtml(text) {
+            if (!text) return '';
+            
+            // Split into lines for processing
+            let lines = text.split('\n');
+            let html = '';
+            let inList = false;
+            let lastWasEmpty = false;
+            
+            for (let i = 0; i < lines.length; i++) {
+                let line = lines[i].trim();
+                
+                // Handle empty lines (only add spacing if needed)
+                if (!line) {
+                    if (inList) {
+                        html += '</ul>\n';
+                        inList = false;
+                    }
+                    lastWasEmpty = true;
+                    continue;
+                }
+                
+                // Add spacing after empty line only between different content types
+                if (lastWasEmpty && html && !html.endsWith('\n')) {
+                    html += '\n';
+                }
+                lastWasEmpty = false;
+                
+                // Handle horizontal rules
+                if (line === '---') {
+                    if (inList) {
+                        html += '</ul>\n';
+                        inList = false;
+                    }
+                    html += '<hr>';
+                    continue;
+                }
+                
+                // Handle headings
+                if (line.startsWith('### ')) {
+                    if (inList) {
+                        html += '</ul>\n';
+                        inList = false;
+                    }
+                    html += '<h3>' + line.substring(4) + '</h3>';
+                    continue;
+                }
+                
+                // Handle bullet points
+                if (line.startsWith('• ')) {
+                    if (!inList) {
+                        html += '<ul>';
+                        inList = true;
+                    }
+                    html += '<li>' + formatInlineMarkdown(line.substring(2)) + '</li>';
+                    continue;
+                }
+                
+                // Regular paragraph
+                if (inList) {
+                    html += '</ul>';
+                    inList = false;
+                }
+                html += '<p>' + formatInlineMarkdown(line) + '</p>';
+            }
+            
+            // Close any open list
+            if (inList) {
+                html += '</ul>';
+            }
+            
+            return html;
+        }
+        
+        function formatInlineMarkdown(text) {
+            return text
+                // Convert **bold** to <strong>
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+        }
+
+        function displayResults(data, type = 'comparison') {
+            const resultsDiv = document.getElementById('results');
+            let html = '';
+
+            if (type === 'comparison' && data.graphRAG && data.traditionalRAG) {
+                // GraphRAG Results
+                if (!data.graphRAG.error) {
+                    html += `
+                        <div class="result-section">
+                            <div class="result-header">
+                                <div class="result-title">
+                                    <span class="status-indicator status-success"></span>
+                                    🕸️ GraphRAG Results
+                                </div>
+                                <div class="result-time">${data.graphRAG.responseTime}ms</div>
+                            </div>
+                            <div class="result-content">${formatMarkdownToHtml(data.graphRAG.answer)}</div>
+                            <div class="metadata">
+                                <div class="metadata-item">
+                                    <div class="metadata-label">Entities Found</div>
+                                    <div class="metadata-value">${data.graphRAG.metadata.entitiesFound}</div>
+                                </div>
+                                <div class="metadata-item">
+                                    <div class="metadata-label">Graph Nodes</div>
+                                    <div class="metadata-value">${data.graphRAG.metadata.graphNodesExpanded}</div>
+                                </div>
+                                <div class="metadata-item">
+                                    <div class="metadata-label">Relationships</div>
+                                    <div class="metadata-value">${data.graphRAG.metadata.relationshipsTraversed}</div>
+                                </div>
+                                <div class="metadata-item">
+                                    <div class="metadata-label">Text Chunks</div>
+                                    <div class="metadata-value">${data.graphRAG.metadata.chunksRetrieved}</div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    html += `
+                        <div class="result-section error">
+                            <div class="result-header">
+                                <div class="result-title">
+                                    <span class="status-indicator status-error"></span>
+                                    🕸️ GraphRAG Failed
+                                </div>
+                                <div class="result-time">${data.graphRAG.responseTime}ms</div>
+                            </div>
+                            <div class="result-content">${data.graphRAG.error}</div>
+                        </div>
+                    `;
+                }
+
+                // Traditional RAG Results
+                if (!data.traditionalRAG.error) {
+                    html += `
+                        <div class="result-section">
+                            <div class="result-header">
+                                <div class="result-title">
+                                    <span class="status-indicator status-success"></span>
+                                    📚 Traditional RAG Results
+                                </div>
+                                <div class="result-time">${data.traditionalRAG.responseTime}ms</div>
+                            </div>
+                            <div class="result-content">${formatMarkdownToHtml(data.traditionalRAG.answer)}</div>
+                            <div class="metadata">
+                                <div class="metadata-item">
+                                    <div class="metadata-label">Search Type</div>
+                                    <div class="metadata-value">${data.traditionalRAG.metadata.searchType}</div>
+                                </div>
+                                <div class="metadata-item">
+                                    <div class="metadata-label">Documents Found</div>
+                                    <div class="metadata-value">${data.traditionalRAG.metadata.resultsFound}</div>
+                                </div>
+                                <div class="metadata-item">
+                                    <div class="metadata-label">Has Images</div>
+                                    <div class="metadata-value">${data.traditionalRAG.metadata.hasImageResults ? 'Yes' : 'No'}</div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    html += `
+                        <div class="result-section error">
+                            <div class="result-header">
+                                <div class="result-title">
+                                    <span class="status-indicator status-error"></span>
+                                    📚 Traditional RAG Failed
+                                </div>
+                                <div class="result-time">${data.traditionalRAG.responseTime}ms</div>
+                            </div>
+                            <div class="result-content">${data.traditionalRAG.error}</div>
+                        </div>
+                    `;
+                }
+
+                // Comparison
+                if (data.comparison) {
+                    html += `
+                        <div class="result-section comparison">
+                            <div class="result-header">
+                                <div class="result-title">
+                                    <span class="status-indicator status-warning"></span>
+                                    ⚖️ Comparison
+                                </div>
+                            </div>
+                            <div class="metadata">
+                                <div class="metadata-item">
+                                    <div class="metadata-label">Performance Winner</div>
+                                    <div class="metadata-value">${data.comparison.performance.winner}</div>
+                                </div>
+                                <div class="metadata-item">
+                                    <div class="metadata-label">Time Difference</div>
+                                    <div class="metadata-value">${data.comparison.performance.difference}ms</div>
+                                </div>
+                                <div class="metadata-item">
+                                    <div class="metadata-label">GraphRAG Answer Length</div>
+                                    <div class="metadata-value">${data.comparison.answerLength.graphRAG} chars</div>
+                                </div>
+                                <div class="metadata-item">
+                                    <div class="metadata-label">Traditional Answer Length</div>
+                                    <div class="metadata-value">${data.comparison.answerLength.traditionalRAG} chars</div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }
+            } else if (type === 'single') {
+                const result = data.graphRAG || data.traditionalRAG || data;
+                const title = data.graphRAG ? '🕸️ GraphRAG' : '📚 Traditional RAG';
+                
+                if (!result.error) {
+                    html += `
+                        <div class="result-section">
+                            <div class="result-header">
+                                <div class="result-title">
+                                    <span class="status-indicator status-success"></span>
+                                    ${title} Results
+                                </div>
+                                <div class="result-time">${result.responseTime}ms</div>
+                            </div>
+                            <div class="result-content">${formatMarkdownToHtml(result.answer)}</div>
+                        </div>
+                    `;
+                } else {
+                    html += `
+                        <div class="result-section error">
+                            <div class="result-header">
+                                <div class="result-title">
+                                    <span class="status-indicator status-error"></span>
+                                    ${title} Failed
+                                </div>
+                            </div>
+                            <div class="result-content">${result.error}</div>
+                        </div>
+                    `;
+                }
+            } else if (type === 'operation') {
+                html += `
+                    <div class="result-section">
+                        <div class="result-header">
+                            <div class="result-title">
+                                <span class="status-indicator status-success"></span>
+                                ✅ Operation Completed
+                            </div>
+                        </div>
+                        <div class="result-content">${JSON.stringify(data, null, 2)}</div>
+                    </div>
+                `;
+            }
+
+            resultsDiv.innerHTML = html;
+        }
+
+        async function makeRequest(endpoint, data = {}) {
+            try {
+                // Add /api prefix only if not already present
+                const url = endpoint.startsWith('/api') ? endpoint : `/api${endpoint}`;
+                
+                const response = await fetch(url, {
+                    method: endpoint.includes('GET') ? 'GET' : 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: endpoint.includes('GET') ? undefined : JSON.stringify(data)
+                });
+
+                const result = await response.json();
+                
+                if (!result.success) {
+                    throw new Error(result.error || 'Request failed');
+                }
+
+                return result.result;
+            } catch (error) {
+                throw new Error(`API Error: ${error.message}`);
+            }
+        }
+
+        async function compareQuery() {
+            if (isProcessing) return;
+            
+            const query = document.getElementById('query').value.trim();
+            const searchType = document.getElementById('searchType').value;
+            
+            if (!query) {
+                alert('Please enter a query');
+                return;
+            }
+
+            setLoading(true);
+            
+            try {
+                const result = await makeRequest('/compare', {
+                    query,
+                    options: {
+                        traditionalOptions: { searchType }
+                    }
+                });
+                
+                displayResults(result, 'comparison');
+            } catch (error) {
+                displayError(error.message);
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        async function queryGraphRAG() {
+            if (isProcessing) return;
+            
+            const query = document.getElementById('query').value.trim();
+            
+            if (!query) {
+                alert('Please enter a query');
+                return;
+            }
+
+            setLoading(true);
+            
+            try {
+                const result = await makeRequest('/graphrag/query', { query });
+                displayResults({ graphRAG: result }, 'single');
+            } catch (error) {
+                displayError(error.message);
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        async function queryTraditionalRAG() {
+            if (isProcessing) return;
+            
+            const query = document.getElementById('query').value.trim();
+            const searchType = document.getElementById('searchType').value;
+            
+            if (!query) {
+                alert('Please enter a query');
+                return;
+            }
+
+            setLoading(true);
+            
+            try {
+                const result = await makeRequest('/traditional-rag/query', {
+                    query,
+                    options: { searchType }
+                });
+                displayResults({ traditionalRAG: result }, 'single');
+            } catch (error) {
+                displayError(error.message);
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        async function buildGraph() {
+            if (isProcessing) return;
+            
+            if (!confirm('This will rebuild the knowledge graph. Continue?')) return;
+
+            setLoading(true);
+            
+            try {
+                const result = await makeRequest('/graph/build', { clearExisting: true });
+                displayResults(result, 'operation');
+            } catch (error) {
+                displayError(error.message);
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        async function indexPDFs() {
+            if (isProcessing) return;
+            
+            setLoading(true);
+            
+            try {
+                const result = await makeRequest('/index/pdfs', {});
+                displayResults(result, 'operation');
+            } catch (error) {
+                displayError(error.message);
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        // Check health on load with cache busting
+        window.addEventListener('load', async () => {
+            try {
+                // Add timestamp to prevent caching
+                const timestamp = new Date().getTime();
+                const response = await fetch(`/api/health?t=${timestamp}`);
+                const result = await response.json();
+                
+                if (result.status === 'healthy') {
+                    console.log('✅ Server is healthy');
+                    // Clear any existing error messages
+                    const resultsDiv = document.getElementById('results');
+                    if (resultsDiv.innerHTML.includes('Server is not responding')) {
+                        resultsDiv.innerHTML = '';
+                    }
+                } else {
+                    throw new Error('Server unhealthy');
+                }
+            } catch (error) {
+                console.error('Health check failed:', error);
+                displayError('Server is not responding. Please check your configuration.');
+            }
+        });
+    </script>
+</body>
+</html>
